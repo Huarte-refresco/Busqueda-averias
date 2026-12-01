@@ -195,9 +195,13 @@ function buscarRegla(texto, tipo) {
 }
 
 function estacionesDeTag(tag) {
-  const out = [];
-  for (const k of Object.keys(INDEX.comp)) { const [s, t] = k.split("|"); if (t === tag) out.push(s); }
-  return out;
+  const fuertes = [], todas = [];
+  for (const k of Object.keys(INDEX.comp)) {
+    const [s, tg] = k.split("|"); if (tg !== tag) continue;
+    todas.push(s);
+    if (Object.values(INDEX.comp[k]).filter(x => x === "hoja").length >= 2) fuertes.push(s);
+  }
+  return fuertes.length ? fuertes : todas;
 }
 
 function enlace(p) {
@@ -277,7 +281,7 @@ function analizar() {
   }
 
   // Planos
-  h += '<section class="card"><h2>Planos del esquema eléctrico</h2>';
+  h += '<section class="card"><h2>Planos del esquema eléctrico</h2><div class="mut">El PDF pesa 408 MB: la primera vez puede tardar casi un minuto en abrirse y saltará a la página indicada.</div>';
   if (!$("urlpdf").value.trim()) h += '<div class="warn">Indica abajo la dirección del PDF en SharePoint para que cada página se abra directamente.</div>';
   if (comp) {
     comp.paginas.forEach(x => { h += filaPagina(x.p, x.rol, x.ok); });
@@ -401,7 +405,9 @@ $("btnLimpiar").onclick = () => { $("entrada").value = ""; $("salida").innerHTML
 $("btnKb").onclick = verKb;
 $("btnGuardarUrl").onclick = () => { try { localStorage.setItem("urlpdf", $("urlpdf").value.trim()); } catch (e) {} analizar(); };
 $("entrada").addEventListener("keydown", e => { if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) analizar(); });
-try { $("urlpdf").value = localStorage.getItem("urlpdf") || ""; } catch (e) {}
+const PDF_URL_DEFECTO = "https://refresco.sharepoint.com/sites/IBE-Maintenance-MantenimientoMarcilla-DOCUMENTACIONMAQUINARIA/Shared%20Documents/DOCUMENTACION%20MAQUINARIA/29_PET03/DOCUMENTACION%20MAQUINARIA/MANUALES/Documentaci%C3%B3n%202026/Esquemas%20El%C3%A9ctricos/L29_KR673PM%20MultiCo%20-%20Esquema%20electrico%20KR673PM001_13rev.pdf";
+$("urlpdf").value = PDF_URL_DEFECTO;
+try { $("urlpdf").value = localStorage.getItem("urlpdf") || PDF_URL_DEFECTO; } catch (e) {}
 </script>
 </body>
 </html>
