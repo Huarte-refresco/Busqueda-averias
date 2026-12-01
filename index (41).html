@@ -18,7 +18,10 @@ main{max-width:920px;margin:0 auto;padding:14px}
 textarea{width:100%;min-height:110px;border:1px solid var(--line);border-radius:8px;padding:10px;font:inherit;resize:vertical}
 input[type=text]{width:100%;border:1px solid var(--line);border-radius:8px;padding:8px 10px;font:inherit}
 button{font:inherit;border:1px solid var(--acc);background:var(--acc);color:#fff;border-radius:8px;padding:8px 14px;cursor:pointer}
-button.sec{background:#fff;color:var(--acc)}
+button.sec,.btn.sec{background:#fff;color:var(--acc)}
+.btn{display:inline-block;font:inherit;border:1px solid var(--acc);background:var(--acc);color:#fff;border-radius:8px;padding:8px 14px;cursor:pointer}
+.drop{margin-top:8px;border:1.5px dashed var(--line);border-radius:8px;padding:8px;text-align:center;color:var(--mut);font-size:13px}
+.drop.on{border-color:var(--acc);background:var(--acc2)}
 button:disabled{opacity:.5;cursor:default}
 .row{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
 .tag{display:inline-block;background:var(--acc2);color:var(--acc);border-radius:6px;padding:1px 8px;font-size:13px;font-weight:600}
@@ -53,7 +56,14 @@ details summary{cursor:pointer;color:var(--acc);font-weight:600}
 <main>
   <section class="card">
     <h2>1. Foto de la avería</h2>
-    <input type="file" id="foto" accept="image/*">
+    <div class="row" style="margin-top:0">
+      <label class="btn" for="fotoCam">Hacer foto</label>
+      <label class="btn sec" for="foto">Elegir imagen</label>
+      <button class="sec" id="btnPegar" type="button">Pegar imagen</button>
+    </div>
+    <input type="file" id="fotoCam" accept="image/*" capture="environment" class="hidden">
+    <input type="file" id="foto" accept="image/*" class="hidden">
+    <div id="zona" class="drop">También puedes pegar una imagen con Ctrl+V o arrastrarla hasta aquí</div>
     <div id="estadoOcr" class="mut" style="margin-top:6px"></div>
     <img id="prev" alt="Foto de la pantalla" class="hidden" style="max-width:100%;max-height:200px;margin-top:8px;border-radius:8px;border:1px solid var(--line)">
     <h3>Texto leído (corrígelo si hace falta) o escrito a mano</h3>
@@ -357,7 +367,31 @@ async function leerFoto(file) {
     est.textContent = "No he podido leer la foto: " + e.message + ". Escribe el identificativo a mano.";
   }
 }
-$("foto").onchange = () => { if ($("foto").files[0]) leerFoto($("foto").files[0]); };
+["foto", "fotoCam"].forEach(id => { $(id).onchange = () => { const f = $(id).files[0]; if (f) leerFoto(f); $(id).value = ""; }; });
+document.addEventListener("paste", e => {
+  const items = (e.clipboardData && e.clipboardData.items) || [];
+  for (const it of items) {
+    if (it.type && it.type.indexOf("image/") === 0) { const f = it.getAsFile(); if (f) { e.preventDefault(); leerFoto(f); return; } }
+  }
+});
+["dragenter", "dragover"].forEach(ev => document.addEventListener(ev, e => { e.preventDefault(); $("zona").classList.add("on"); }));
+["dragleave", "drop"].forEach(ev => document.addEventListener(ev, e => { e.preventDefault(); $("zona").classList.remove("on"); }));
+document.addEventListener("drop", e => {
+  const f = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
+  if (f && f.type.indexOf("image/") === 0) leerFoto(f);
+});
+$("btnPegar").onclick = async () => {
+  try {
+    const its = await navigator.clipboard.read();
+    for (const it of its) {
+      const tipo = it.types.find(x => x.indexOf("image/") === 0);
+      if (tipo) { const blob = await it.getType(tipo); leerFoto(new File([blob], "pegada.png", { type: tipo })); return; }
+    }
+    $("estadoOcr").textContent = "No hay ninguna imagen en el portapapeles.";
+  } catch (e) {
+    $("estadoOcr").textContent = "El navegador no deja leer el portapapeles desde el botón. Pulsa Ctrl+V (o mantén pulsado y Pegar) con esta página abierta.";
+  }
+};
 
 const EJEMPLO = "Rechazo de embalajes\nIncidente en el eje lineal.\nEl texto del código de incidente dice:\n20$ Error: Sensor de temperatura del motor muy caliente\nLugar de montaje\nIdentificativo TBG91.2118 +SPG1 -T521";
 $("nIdx").textContent = Object.keys(INDEX.comp).length;
